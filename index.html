@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Miles Map · KrisFlyer miles calculator for DBS, Citi &amp; BPI cards</title>
+  <meta name="description" content="A beginner-friendly KrisFlyer miles calculator for the DBS Altitude Visa Signature, Citi Cash Back+ Mastercard and BPI Signature Visa, with SGD ↔ PHP conversion.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E✈️%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top__in">
+    <a class="brand" href="#top" aria-label="Miles Map home"><span class="brand__mark">✈</span> Miles Map</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#learn">Miles 101</a>
+      <a href="#calculator">Calculator</a>
+      <a href="#cards">My cards</a>
+      <a href="#convert">SGD ↔ PHP</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero__in">
+      <div class="hero__copy">
+        <p class="eyebrow">For KrisFlyer beginners</p>
+        <h1>Turn everyday spending into <em>KrisFlyer miles</em>.</h1>
+        <p class="lede">Type in what you spend and see, card by card, how many miles you'd actually earn. Two Singapore cards, one Philippine card, and an SGD ↔ PHP converter built in.</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="#calculator">Open the calculator</a>
+          <a class="btn btn--ghost" href="#learn">New to miles? Start here</a>
+        </div>
+      </div>
+
+      <aside class="pass" aria-label="Example: S$1,000 spend">
+        <div class="pass__head">
+          <span>BOARDING PASS · EXAMPLE</span>
+          <span id="heroRoute">SIN → MNL</span>
+        </div>
+        <div class="pass__body">
+          <p class="pass__label">Spend S$1,000 in Singapore</p>
+          <ul class="pass__list">
+            <li><span class="dot dot--dbs"></span><span>DBS Altitude</span><strong id="heroDbs">–</strong></li>
+            <li><span class="dot dot--citi"></span><span>Citi Cash Back+</span><strong id="heroCiti">–</strong></li>
+            <li><span class="dot dot--bpi"></span><span>BPI Signature<small> (if converted)</small></span><strong id="heroBpi">–</strong></li>
+          </ul>
+        </div>
+        <div class="pass__foot">KrisFlyer miles earned · Citi shown as equivalent value of its cash back</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- LEARN -->
+  <section id="learn" class="section">
+    <div class="wrap">
+      <h2>Miles 101 <span class="h2__sub">the 60-second version</span></h2>
+      <div class="steps">
+        <article class="step">
+          <span class="step__n">1</span>
+          <h3>You spend</h3>
+          <p>Every purchase on your card earns <b>points</b> (DBS, BPI) or <b>cash back</b> (Citi). The rate depends on the card, and sometimes on <i>where</i> you spend.</p>
+        </article>
+        <article class="step">
+          <span class="step__n">2</span>
+          <h3>Points become miles</h3>
+          <p>You <b>transfer</b> points to KrisFlyer, Singapore Airlines' loyalty programme. DBS gives <b>2 miles per point</b>. BPI converts in big blocks.</p>
+        </article>
+        <article class="step">
+          <span class="step__n">3</span>
+          <h3>"mpd" is the scorecard</h3>
+          <p><b>mpd = miles per dollar.</b> At 1.3 mpd, S$100 earns 130 miles. Higher is better, but fees can eat the gain.</p>
+        </article>
+        <article class="step">
+          <span class="step__n">4</span>
+          <h3>Miles book flights</h3>
+          <p>How much a mile is worth depends on the flight. Many people value a KrisFlyer mile around 1.5–2.5 cents. You can set your own value in the calculator.</p>
+        </article>
+      </div>
+
+      <div class="callout">
+        <b>The one idea to remember:</b> the card that wins is not always the one with the biggest mpd. Foreign-currency fees (3.25% on DBS and Citi, 1.85% on BPI) can wipe out a bonus rate, which is why this calculator shows <i>net value after fees</i>, too.
+      </div>
+    </div>
+  </section>
+
+  <!-- CALCULATOR -->
+  <section id="calculator" class="section section--tint">
+    <div class="wrap">
+      <h2>Miles calculator <span class="h2__sub">what do I get if I spend…?</span></h2>
+
+      <div class="calc">
+        <form class="panel inputs" id="calcForm" onsubmit="return false" autocomplete="off">
+          <h3 class="panel__title">Your spend</h3>
+
+          <div class="field">
+            <label for="amount">How much do you spend?</label>
+            <div class="amount">
+              <span class="amount__sym" id="amountSym">S$</span>
+              <input id="amount" type="number" inputmode="decimal" min="0" step="any" value="1000">
+            </div>
+            <div class="chips" id="chips" role="group" aria-label="Quick amounts"></div>
+          </div>
+
+          <div class="field">
+            <span class="label" id="curLabel">Which currency does the shop charge?</span>
+            <div class="seg" role="radiogroup" aria-labelledby="curLabel" id="curSeg">
+              <button type="button" role="radio" aria-checked="true" data-v="SGD">SGD · Singapore</button>
+              <button type="button" role="radio" aria-checked="false" data-v="PHP">PHP · Philippines</button>
+            </div>
+            <p class="hint" id="equiv"></p>
+          </div>
+
+          <div class="field">
+            <span class="label" id="perLabel">How often?</span>
+            <div class="seg" role="radiogroup" aria-labelledby="perLabel" id="perSeg">
+              <button type="button" role="radio" aria-checked="true" data-v="once">One-off</button>
+              <button type="button" role="radio" aria-checked="false" data-v="monthly">Every month</button>
+            </div>
+          </div>
+
+          <details class="adv" open>
+            <summary>Assumptions you can change</summary>
+
+            <div class="field">
+              <label for="rate">Exchange rate: 1 SGD = <span id="rateShow"></span> PHP</label>
+              <div class="rate">
+                <input id="rate" type="number" inputmode="decimal" min="0" step="0.0001">
+                <button type="button" class="btn btn--small" id="rateRefresh">Refresh</button>
+              </div>
+              <p class="hint" id="rateStatus">Looking up the live rate…</p>
+            </div>
+
+            <div class="field">
+              <label for="mileValue">What is 1 KrisFlyer mile worth to you? <b id="mileValueShow">2.0¢</b></label>
+              <input id="mileValue" type="range" min="1" max="3.5" step="0.1" value="2">
+              <p class="hint">Used to compare cash back with miles, and to net out fees. 2¢ is a middle-of-the-road guess.</p>
+            </div>
+
+            <div class="field">
+              <label for="bpiRate">BPI points → KrisFlyer (per 25,000 points)</label>
+              <select id="bpiRate">
+                <option value="5000">5,000 miles (1,000 + 4,000 bonus)</option>
+                <option value="3500">3,500 miles (1,000 + 2,500 bonus)</option>
+              </select>
+              <p class="hint">BPI's own pages disagree on this, so check the current number in the VYBE app before relying on it.</p>
+            </div>
+          </details>
+        </form>
+
+        <div class="results" aria-live="polite">
+          <div class="verdict panel" id="verdict"></div>
+
+          <div class="cards3" id="cards3">
+            <!-- DBS -->
+            <article class="rc rc--dbs" id="rcDbs">
+              <header class="rc__head">
+                <span class="dot dot--dbs"></span>
+                <div><h3>DBS Altitude Visa Signature</h3><p class="rc__tag" id="dbsTag"></p></div>
+              </header>
+              <p class="rc__big"><span id="dbsMiles">0</span><small>KrisFlyer miles</small></p>
+              <dl class="rc__facts" id="dbsFacts"></dl>
+            </article>
+
+            <!-- CITI -->
+            <article class="rc rc--citi" id="rcCiti">
+              <header class="rc__head">
+                <span class="dot dot--citi"></span>
+                <div><h3>Citi Cash Back+ Mastercard</h3><p class="rc__tag">Earns cash, not miles</p></div>
+              </header>
+              <p class="rc__big"><span id="citiCash">S$0</span><small>cash back</small></p>
+              <dl class="rc__facts" id="citiFacts"></dl>
+            </article>
+
+            <!-- BPI -->
+            <article class="rc rc--bpi" id="rcBpi">
+              <header class="rc__head">
+                <span class="dot dot--bpi"></span>
+                <div><h3>BPI Signature Visa</h3><p class="rc__tag" id="bpiTag"></p></div>
+              </header>
+              <p class="rc__big"><span id="bpiMiles">0</span><small>KrisFlyer miles if converted</small></p>
+              <dl class="rc__facts" id="bpiFacts"></dl>
+            </article>
+          </div>
+
+          <div class="panel bars">
+            <h3 class="panel__title">Net value after fees <span class="h2__sub" id="barsSub"></span></h3>
+            <div id="bars"></div>
+            <p class="hint">Value = miles × your mile value (or the cash back itself), minus foreign-currency fees and, for DBS, the transfer fee spread over a 10,000-mile transfer.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARDS -->
+  <section id="cards" class="section">
+    <div class="wrap">
+      <h2>Your three cards <span class="h2__sub">the rules behind the numbers</span></h2>
+      <div class="deck">
+
+        <article class="deck__card deck__card--dbs">
+          <h3><span class="dot dot--dbs"></span> DBS Altitude Visa Signature</h3>
+          <p class="deck__kind">Singapore · earns miles</p>
+          <ul>
+            <li><b>1.3 mpd</b> on SGD spend, <b>2.2 mpd</b> on foreign-currency spend (PHP counts as foreign currency, which is my reading of DBS's wording; confirm if it matters to you).</li>
+            <li>Points are worked out as S$ ÷ 5 × 3.25 (local) or × 5.5 (foreign), <b>rounded down once</b> per transaction.</li>
+            <li><b>1 DBS Point = 2 KrisFlyer miles.</b> Transfers in blocks of 5,000 points (10,000 miles), S$27.25 per transfer. Points don't expire.</li>
+            <li>3.25% foreign transaction fee.</li>
+            <li class="warn">Earns <b>nothing</b> on bills (utilities, insurance, tax, education, government), wallet top-ups, rent via agents and a few other categories.</li>
+          </ul>
+        </article>
+
+        <article class="deck__card deck__card--citi">
+          <h3><span class="dot dot--citi"></span> Citi Cash Back+ Mastercard</h3>
+          <p class="deck__kind">Singapore · earns cash back</p>
+          <ul>
+            <li><b>1.6% cash back</b> on eligible spend, no minimum, no cap.</li>
+            <li>It <b>cannot be turned into miles</b>. The calculator shows an "equivalent" using the mile value you set.</li>
+            <li>Same 1.6% rate overseas, but third-party sites list a 3.25% foreign fee (Citi's own page doesn't say).</li>
+            <li class="warn">A separate list of merchant categories earns no cash back. Check Citi's exclusions list.</li>
+          </ul>
+        </article>
+
+        <article class="deck__card deck__card--bpi">
+          <h3><span class="dot dot--bpi"></span> BPI Signature Visa</h3>
+          <p class="deck__kind">Philippines · earns BPI points</p>
+          <ul>
+            <li><b>2 BPI points per ₱20</b> spent (₱20 minimum, no stated cap). Points don't expire.</li>
+            <li><b>Cash-style route:</b> 20,000 points = ₱1,000 shopping credits, which works out to about <b>0.5%</b> back.</li>
+            <li><b>Miles route:</b> converts to KrisFlyer in blocks of 25,000 points with a Signature bonus (see the dropdown above, since BPI's pages disagree).</li>
+            <li>1.85% foreign currency conversion fee (so spending in SGD on this card is costly).</li>
+            <li class="warn"><b>Residency catch:</b> BPI says KrisFlyer conversion is for cardholders <b>residing in the Philippines</b> and asks to confirm a Philippine residence address. If you live in Singapore, ask BPI whether you're eligible before counting on this route.</li>
+          </ul>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CONVERTER -->
+  <section id="convert" class="section section--tint">
+    <div class="wrap">
+      <h2>SGD ↔ PHP converter</h2>
+      <div class="panel conv">
+        <div class="conv__row">
+          <div class="field">
+            <label for="cvSgd">Singapore dollars</label>
+            <div class="amount"><span class="amount__sym">S$</span><input id="cvSgd" type="number" inputmode="decimal" min="0" step="any" value="100"></div>
+          </div>
+          <span class="swap" aria-hidden="true">⇄</span>
+          <div class="field">
+            <label for="cvPhp">Philippine pesos</label>
+            <div class="amount"><span class="amount__sym">₱</span><input id="cvPhp" type="number" inputmode="decimal" min="0" step="any"></div>
+          </div>
+        </div>
+        <p class="hint" id="cvNote"></p>
+        <p class="hint">This uses the market (mid) rate. Your card's actual rate comes from Visa/Mastercard on the day the charge is processed, <i>plus</i> the card's foreign fee (3.25% DBS · 3.25% Citi · 1.85% BPI), so expect to pay a bit more.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section">
+    <div class="wrap wrap--narrow">
+      <h2>Good to know</h2>
+
+      <details class="faq">
+        <summary>Which card should I use where?</summary>
+        <p>A rough guide using the numbers on this page: <b>in Singapore</b>, DBS Altitude (1.3 mpd) usually edges out Citi (1.6% cash) if you value a mile at about 2¢, while Citi wins if you value miles lower or want no transfer hassle. <b>Overseas in a foreign currency</b>, DBS's 2.2 mpd helps, but the 3.25% fee can cancel most of it, so try the calculator with your own mile value. <b>In the Philippines in pesos</b>, BPI has no foreign fee and earns about 1 mile per ₱50 (if the miles route is open to you).</p>
+      </details>
+
+      <details class="faq">
+        <summary>Why does the BPI row say "if converted"?</summary>
+        <p>BPI points sit in BPI until you convert them, and there's a residency condition on the KrisFlyer route. The calculator shows a pro-rated figure so cards can be compared, but in practice you convert in blocks of 25,000 points, and the card above shows how far you are from the next block.</p>
+      </details>
+
+      <details class="faq">
+        <summary>Why is the result a little different from my statement?</summary>
+        <p>Banks round per transaction, use their own exchange rate on the processing date, and can exclude certain merchants. This tool rounds the way each bank describes it, but it treats your amount as one transaction.</p>
+      </details>
+
+      <details class="faq">
+        <summary>When were these rates checked?</summary>
+        <p>12 December 2026, from the bank pages and miles blogs listed below. Banks change earn rates, fees and exclusions without notice, so confirm important decisions with the issuer.</p>
+      </details>
+
+      <h3 class="src__h">Sources</h3>
+      <ul class="src">
+        <li><a href="https://www.dbs.com.sg/personal/cards/credit-cards/dbs-altitude-cards" target="_blank" rel="noopener">DBS — Altitude cards</a></li>
+        <li><a href="https://www.dbs.com.sg/personal/support/card-rewards-convert-dbs-points-to-frequent-flyer.html" target="_blank" rel="noopener">DBS — Convert DBS Points to miles</a></li>
+        <li><a href="https://mainlymiles.com/2026/01/26/dbs-altitude-review-2026/" target="_blank" rel="noopener">MainlyMiles — DBS Altitude review (updated Nov 2026)</a></li>
+        <li><a href="https://www.citibank.com.sg/credit-cards/cashback/cashback-plus-card/" target="_blank" rel="noopener">Citi — Cash Back+ Card</a></li>
+        <li><a href="https://www.bpi.com.ph/rewards/earn/purchase-with-your-bpi-credit-card" target="_blank" rel="noopener">BPI — Earning BPI points</a></li>
+        <li><a href="https://www.bpi.com.ph/rewards/redeem/krisflyer" target="_blank" rel="noopener">BPI — Convert points to KrisFlyer</a></li>
+        <li><a href="https://www.bpi.com.ph/personal/rewards-and-promotions/credit-cards-shopping-credits" target="_blank" rel="noopener">BPI — Shopping credits</a></li>
+        <li><a href="https://www.bpi.com.ph/personal/cards/credit-cards/visa-signature" target="_blank" rel="noopener">BPI — Signature card (1.85% forex fee)</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Miles Map is an unofficial personal tool, not affiliated with DBS, Citibank, BPI or Singapore Airlines. It's an estimate, not financial advice. Earn rates last checked 12 Dec 2026.</p>
+  </div>
+</footer>
+
+<script src="assets/calc.js?v=1"></script>
+<script src="assets/app.js?v=1"></script>
+</body>
+</html>
