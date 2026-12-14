@@ -116,9 +116,11 @@ t('OCBC 90°N overseas S$1,000 (PHP 50,000) = 200 blocks x 10.5 = 2,100 miles, 3
   near(r.o90.fxFeeSGD, 32.5);
 });
 
-t('OCBC 90°N rounds down to whole dollar then S$5 blocks: S$4.99 = 0, S$9.99 = 1 block = 6 miles', () => {
+t('OCBC 90°N: S$4.99 = 0; S$5 = 6.5 -> 7 miles (half rounds up); S$5 overseas = 10.5 -> 11', () => {
   assert.strictEqual(compute({ ...base, amount: 4.99, currency: 'SGD' }).o90.miles, 0);
-  assert.strictEqual(compute({ ...base, amount: 9.99, currency: 'SGD' }).o90.miles, 6);
+  assert.strictEqual(compute({ ...base, amount: 5, currency: 'SGD' }).o90.miles, 7);
+  assert.strictEqual(compute({ ...base, amount: 9.99, currency: 'SGD' }).o90.miles, 7);
+  assert.strictEqual(compute({ ...base, rate: 50, amount: 250, currency: 'PHP' }).o90.miles, 11); // PHP 250 = S$5
 });
 
 t('OCBC 90°N minimum transfer of 1,000 miles', () => {
@@ -140,8 +142,46 @@ t('S$1,000 in SGD: 90°N and DBS lead, BPI-abroad is last', () => {
   const r = compute({ ...base, amount: 1000, currency: 'SGD' });
   const ids = r.ranking.map(x => x.id);
   assert.deepStrictEqual(ids.slice(0, 2), ['o90', 'dbs']);
-  assert.strictEqual(ids[4], 'bpi');
+  assert.strictEqual(ids[5], 'bpi');
   assert.strictEqual(r.winner, 'o90');
+});
+
+t('OCBC 365 dining S$1,000, minimum met: 6% = S$60', () => {
+  const r = compute({ ...base, amount: 1000, currency: 'SGD', category: 'dining' });
+  near(r.o365.cashbackSGD, 60);
+  assert.strictEqual(r.o365.bonusApplied, true);
+  assert.strictEqual(r.o365.capped, false);
+  assert.strictEqual(r.winner, 'o365');
+});
+
+t('OCBC 365 caps bonus cashback at S$160/month: S$3,000 dining = 160 (not 180)', () => {
+  const r = compute({ ...base, amount: 3000, currency: 'SGD', category: 'dining' });
+  near(r.o365.cashbackSGD, 160);
+  assert.strictEqual(r.o365.capped, true);
+  near(r.o365.spendToHitCap, 2666.67);
+});
+
+t('OCBC 365 "anything else" earns 0.25% base: S$1,000 = S$2.50', () => {
+  near(compute({ ...base, amount: 1000, currency: 'SGD', category: 'other' }).o365.cashbackSGD, 2.5);
+  near(compute({ ...base, amount: 1000, currency: 'SGD' }).o365.cashbackSGD, 2.5); // category defaults to other
+});
+
+t('OCBC 365 minimum spend: below S$800 and not otherwise met = base 0.25% only; S$800 alone meets it', () => {
+  const no = compute({ ...base, amount: 500, currency: 'SGD', category: 'dining', ocbc365Min: 'no' });
+  near(no.o365.cashbackSGD, 1.25);
+  assert.strictEqual(no.o365.bonusApplied, false);
+  const yes = compute({ ...base, amount: 500, currency: 'SGD', category: 'dining', ocbc365Min: 'yes' });
+  near(yes.o365.cashbackSGD, 30);
+  const own = compute({ ...base, amount: 800, currency: 'SGD', category: 'dining', ocbc365Min: 'no' });
+  near(own.o365.cashbackSGD, 48);
+});
+
+t('OCBC 365 Watsons 3%; overseas spend earns same rate but pays 3.25% fee', () => {
+  near(compute({ ...base, amount: 1000, currency: 'SGD', category: 'watsons' }).o365.cashbackSGD, 30);
+  const f = compute({ ...base, amount: 50000, currency: 'PHP', category: 'dining' }); // S$1,000
+  near(f.o365.cashbackSGD, 60);
+  near(f.o365.fxFeeSGD, 32.5);
+  near(f.o365.netValueSGD, 27.5);
 });
 
 console.log(`\n${n} tests passed`);

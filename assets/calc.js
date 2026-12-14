@@ -58,6 +58,23 @@
       name: 'OCBC INFINITY Cashback Card',
       cashback: 0.016,        // 1.6%, no minimum, no cap
       fxFee: 0.0325
+    },
+
+    // Rates effective 1 Nov 2026 (OCBC T&Cs wef 1 Nov 2026).
+    ocbc365: {
+      name: 'OCBC 365 Credit Card',
+      minSpend: 800,          // S$ per calendar month, needed for the bonus categories
+      monthlyCap: 160,        // S$ cashback cap per month on bonus categories (shared across categories)
+      baseRate: 0.0025,       // 0.25% on everything else, with or without the minimum spend
+      fxFee: 0.0325,
+      categories: {
+        dining:    { label: 'Dining & food delivery', rate: 0.06 },
+        groceries: { label: 'Groceries',              rate: 0.06 },
+        transport: { label: 'Land transport',         rate: 0.06 },
+        petrol:    { label: 'Petrol',                 rate: 0.06 },
+        watsons:   { label: 'Watsons (until 31 Mar 2027)', rate: 0.03 },
+        other:     { label: 'Anything else',          rate: 0.0025 }
+      }
     }
   };
 
@@ -119,7 +136,8 @@
     var per5 = isForeign ? r.milesPer5Fcy : r.milesPer5Local;
     // OCBC rounds the charged amount down to the whole dollar, then awards per full S$5 block.
     var blocks = floorEps(Math.floor(sgd + 1e-9) / 5);
-    var miles = floorEps(blocks * per5) * r.milesPerMile;
+    // 6.5 / 10.5 miles per block: the transaction total is rounded to a whole number (half-miles round up, e.g. S$5 = 7 miles).
+    var miles = Math.floor(blocks * per5 + 0.5 + 1e-9) * r.milesPerMile;
     var fxFeeSGD = isForeign ? sgd * r.fxFee : 0;
     var valueSGD = miles * mileValueCents / 100;
     var transferFeeAmortised = miles * (r.transferFeeSGD / 10000); // spread over a 10,000-mile transfer
@@ -141,6 +159,37 @@
     var cashbackSGD = Math.floor(sgd * r.cashback * 100 + 1e-9) / 100;
     var fxFeeSGD = isForeign ? sgd * r.fxFee : 0;
     return {
+      cashbackSGD: cashbackSGD,
+      equivMiles: mileValueCents > 0 ? cashbackSGD * 100 / mileValueCents : 0,
+      effectiveMpd: sgd > 0 && mileValueCents > 0 ? (cashbackSGD * 100 / mileValueCents) / sgd : 0,
+      fxFeeSGD: fxFeeSGD,
+      netValueSGD: cashbackSGD - fxFeeSGD
+    };
+  }
+
+  /**
+   * OCBC 365: bonus rate only when the S$800 monthly minimum is met; bonus cashback capped at S$160 per month.
+   * The entered amount is treated as the only bonus-category spend in that month.
+   */
+  function ocbc365(sgd, isForeign, mileValueCents, category, minMet) {
+    var r = RULES.ocbc365;
+    var cat = r.categories[category] || r.categories.other;
+    var isBonus = category !== 'other' && r.categories[category];
+    var met = minMet || sgd >= r.minSpend;
+    var rate = isBonus && met ? cat.rate : r.baseRate;
+    var uncapped = Math.floor(sgd * rate * 100 + 1e-9) / 100;
+    var capped = isBonus && met && uncapped > r.monthlyCap;
+    var cashbackSGD = capped ? r.monthlyCap : uncapped;
+    var fxFeeSGD = isForeign ? sgd * r.fxFee : 0;
+    return {
+      category: isBonus ? category : 'other',
+      categoryLabel: cat.label,
+      rate: rate,
+      minMet: met,
+      isBonus: !!isBonus,
+      bonusApplied: !!(isBonus && met),
+      capped: capped,
+      spendToHitCap: cat.rate > 0 ? r.monthlyCap / cat.rate : 0,
       cashbackSGD: cashbackSGD,
       equivMiles: mileValueCents > 0 ? cashbackSGD * 100 / mileValueCents : 0,
       effectiveMpd: sgd > 0 && mileValueCents > 0 ? (cashbackSGD * 100 / mileValueCents) / sgd : 0,
@@ -198,19 +247,22 @@
 
     var o = ocbc90(amt.sgd, isForeignForSG, mileValueCents);
     var oi = ocbcInf(amt.sgd, isForeignForSG, mileValueCents);
+    var category = input.category || 'other';
+    var o365 = ocbc365(amt.sgd, isForeignForSG, mileValueCents, category, input.ocbc365Min !== 'no');
 
     var contenders = [
       { id: 'dbs', net: d.netValueSGD },
       { id: 'citi', net: c.netValueSGD },
       { id: 'o90', net: o.netValueSGD },
       { id: 'oinf', net: oi.netValueSGD },
+      { id: 'o365', net: o365.netValueSGD },
       { id: 'bpi', net: b.netValueMilesSGD }
     ].sort(function (x, y) { return y.net - x.net; });
 
     return {
       input: { amount: clean(input.amount), currency: currency, rate: rate, mileValueCents: mileValueCents, bpiKfPer25k: kfPer25k },
       amounts: amt,
-      dbs: d, citi: c, bpi: b, o90: o, oinf: oi,
+      dbs: d, citi: c, bpi: b, o90: o, oinf: oi, o365: o365,
       ranking: contenders,
       winner: amt.sgd > 0 ? contenders[0].id : null
     };

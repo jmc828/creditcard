@@ -12,7 +12,9 @@
     rateSource: 'fallback',
     rateDate: '',
     mileValue: 2,
-    bpiKf: 5000
+    bpiKf: 5000,
+    category: 'dining',
+    min365: 'yes'
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -30,20 +32,21 @@
 
   /* ---------- Hero example (always S$1,000 in SGD) ---------- */
   function renderHero() {
-    var r = MC.compute({ amount: 1000, currency: 'SGD', rate: state.rate, mileValueCents: state.mileValue, bpiKfPer25k: state.bpiKf });
+    var r = MC.compute({ amount: 1000, currency: 'SGD', rate: state.rate, mileValueCents: state.mileValue, bpiKfPer25k: state.bpiKf, category: 'dining', ocbc365Min: 'yes' });
     $('heroDbs').textContent = n0(r.dbs.miles) + ' mi';
     $('heroCiti').textContent = sgd(r.citi.cashbackSGD).replace('.00', '') + ' cash';
     $('heroBpi').textContent = n0(r.bpi.milesProrated) + ' mi';
     $('heroO90').textContent = n0(r.o90.miles) + ' mi';
     $('heroOinf').textContent = sgd(r.oinf.cashbackSGD).replace('.00', '') + ' cash';
+    $('heroO365').textContent = sgd(r.o365.cashbackSGD).replace('.00', '') + ' cash';
   }
 
   /* ---------- Main render ---------- */
   function render() {
-    var r = MC.compute({ amount: state.amount, currency: state.currency, rate: state.rate, mileValueCents: state.mileValue, bpiKfPer25k: state.bpiKf });
+    var r = MC.compute({ amount: state.amount, currency: state.currency, rate: state.rate, mileValueCents: state.mileValue, bpiKfPer25k: state.bpiKf, category: state.category, ocbc365Min: state.min365 });
     var monthly = state.period === 'monthly';
     var isPHP = state.currency === 'PHP';
-    var d = r.dbs, c = r.citi, b = r.bpi, o = r.o90, oi = r.oinf;
+    var d = r.dbs, c = r.citi, b = r.bpi, o = r.o90, oi = r.oinf, o3 = r.o365;
 
     $('amountSym').textContent = isPHP ? '₱' : 'S$';
     $('equiv').textContent = r.amounts.sgd > 0
@@ -132,8 +135,25 @@
     ih += fact('Value after fees', sgd(oi.netValueSGD), oi.netValueSGD < 0 ? 'neg' : '');
     $('oinfFacts').innerHTML = ih + '<p class="rc__note">Cash back can\'t be converted to KrisFlyer. "Equivalent" assumes you value a mile at ' + nf1.format(state.mileValue) + '¢.</p>';
 
+    /* OCBC 365 */
+    $('o365Tag').textContent = o3.bonusApplied ? o3.categoryLabel + ' · ' + nf1.format(o3.rate * 100) + '%' : (o3.isBonus ? 'S$800 minimum not met · 0.25%' : 'Not a bonus category · 0.25%');
+    $('o365Cash').textContent = sgd(o3.cashbackSGD);
+    var th = '';
+    th += fact('Spend counted', sgd(r.amounts.sgd));
+    th += fact('Cash back rate', nf2.format(o3.rate * 100) + '%');
+    th += fact('S$800 monthly minimum', o3.minMet ? 'Met' : 'Not met', o3.minMet ? 'pos' : 'neg');
+    if (o3.capped) th += fact('Monthly cap (S$160)', 'Hit', 'neg');
+    if (isPHP) th += fact('Foreign fee (3.25%)', '−' + sgd(o3.fxFeeSGD), 'neg');
+    th += fact('Equivalent in miles', '≈ ' + n0(o3.equivMiles) + ' mi');
+    if (monthly) th += fact('Cash back per year', sgd(o3.cashbackSGD * 12), 'pos');
+    th += fact('Value after fees', sgd(o3.netValueSGD), o3.netValueSGD < 0 ? 'neg' : '');
+    var tnote = o3.capped
+      ? 'You\'ve hit the S$160 monthly cap. Spend beyond about S$' + n0(o3.spendToHitCap) + ' a month in bonus categories earns nothing extra.'
+      : 'Bonus rates need S$800 of posted spend a month and the shop\'s merchant code must match the category. Cash back can\'t be converted to miles.';
+    $('o365Facts').innerHTML = th + '<p class="rc__note">' + tnote + '</p>';
+
     /* best-value badge */
-    ['dbs', 'citi', 'bpi', 'o90', 'oinf'].forEach(function (id) {
+    ['dbs', 'citi', 'bpi', 'o90', 'oinf', 'o365'].forEach(function (id) {
       $('rc' + id.charAt(0).toUpperCase() + id.slice(1)).classList.toggle('is-best', r.winner === id);
     });
 
@@ -144,16 +164,18 @@
   function renderVerdict(r, monthly, isPHP) {
     var el = $('verdict');
     if (!(r.amounts.sgd > 0)) { el.innerHTML = '<p>Enter an amount to see how many miles each card earns.</p>'; return; }
-    var names = { dbs: 'DBS Altitude', citi: 'Citi Cash Back+', bpi: 'BPI Signature (miles route)', o90: 'OCBC 90°N', oinf: 'OCBC INFINITY' };
-    var nets = { dbs: r.dbs.netValueSGD, citi: r.citi.netValueSGD, bpi: r.bpi.netValueMilesSGD, o90: r.o90.netValueSGD, oinf: r.oinf.netValueSGD };
+    var names = { dbs: 'DBS Altitude', citi: 'Citi Cash Back+', bpi: 'BPI Signature (miles route)', o90: 'OCBC 90°N', oinf: 'OCBC INFINITY', o365: 'OCBC 365' };
+    var nets = { dbs: r.dbs.netValueSGD, citi: r.citi.netValueSGD, bpi: r.bpi.netValueMilesSGD, o90: r.o90.netValueSGD, oinf: r.oinf.netValueSGD, o365: r.o365.netValueSGD };
     var per = monthly ? ' a month' : '';
-    var spendTxt = (isPHP ? php(state.amount) : sgd(state.amount)).replace('.00', '') + per + ' in ' + state.currency;
+    var catTxt = r.o365.isBonus ? ' on ' + r.o365.categoryLabel.replace(/ \(.*\)/, '').toLowerCase() : '';
+    var spendTxt = (isPHP ? php(state.amount) : sgd(state.amount)).replace('.00', '') + per + catTxt + ' in ' + state.currency;
     var w = r.winner;
     var line = '<p>For <b>' + esc(spendTxt) + '</b>, <b>' + names[w] + '</b> gives the best value after fees: about <b>' + sgd(nets[w]) + '</b>' + (monthly ? ' per month' : '') + '.</p>';
     var bits = [];
     if (w !== 'dbs') bits.push('DBS: ' + n0(r.dbs.miles) + ' miles (' + sgd(nets.dbs) + ')');
     if (w !== 'o90') bits.push('90°N: ' + n0(r.o90.miles) + ' miles (' + sgd(nets.o90) + ')');
     if (w !== 'citi') bits.push('Citi: ' + sgd(r.citi.cashbackSGD) + ' cash back (' + sgd(nets.citi) + ')');
+    if (w !== 'o365') bits.push('365: ' + sgd(r.o365.cashbackSGD) + ' cash back (' + sgd(nets.o365) + ')');
     if (w !== 'oinf') bits.push('INFINITY: ' + sgd(r.oinf.cashbackSGD) + ' cash back (' + sgd(nets.oinf) + ')');
     if (w !== 'bpi') bits.push('BPI: ' + n0(r.bpi.milesProrated) + ' miles if converted (' + sgd(nets.bpi) + ')');
     var extra = bits.length ? '<small>Others: ' + bits.join(' · ') + '</small>' : '';
@@ -167,6 +189,7 @@
       { id: 'o90', label: 'OCBC 90°N', v: r.o90.netValueSGD },
       { id: 'citi', label: 'Citi Cash Back+', v: r.citi.netValueSGD },
       { id: 'oinf', label: 'OCBC INFINITY', v: r.oinf.netValueSGD },
+      { id: 'o365', label: 'OCBC 365', v: r.o365.netValueSGD },
       { id: 'bpi', label: 'BPI → KrisFlyer', v: r.bpi.netValueMilesSGD },
       { id: 'bpi', label: 'BPI → credits', v: r.bpi.netValueCashSGD }
     ];
@@ -282,6 +305,8 @@
       if (v > 0) { state.rate = v; state.rateSource = 'manual'; setRateStatus('Using your own rate.'); syncConverter('sgd'); render(); renderHero(); }
     });
     $('rateRefresh').addEventListener('click', fetchRate);
+    $('category').addEventListener('change', function () { state.category = this.value; render(); });
+    $('min365').addEventListener('change', function () { state.min365 = this.value; render(); });
     $('mileValue').addEventListener('input', function () { state.mileValue = parseFloat(this.value) || 2; render(); renderHero(); });
     $('bpiRate').addEventListener('change', function () { state.bpiKf = parseInt(this.value, 10); render(); renderHero(); });
 

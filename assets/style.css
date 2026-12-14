@@ -15,6 +15,7 @@
   --bpi: #8e2a4a;
   --o90: #0f8b8d;
   --oinf: #7a4ed1;
+  --o365: #c2410c;
   --shadow: 0 1px 2px rgba(20,36,61,.06), 0 8px 24px rgba(20,36,61,.07);
   --radius: 18px;
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
@@ -208,3 +209,7 @@ h2{letter-spacing:-.045em;font-size:clamp(1.8rem,3vw,2.7rem)}.step,.panel,.deck_
 
 .card-art--o90{background:linear-gradient(135deg,#0b4f52,#13a3a5)}.card-art--oinf{background:linear-gradient(135deg,#2c1a5e,#7a4ed1)}
 .rc__big small{letter-spacing:0}
+
+:root{--o365:#c2410c}
+.dot--o365{background:var(--o365)}.rc--o365{--c:var(--o365)}
+.card-art--o365{background:linear-gradient(135deg,#7c2d12,#ea580c)}
