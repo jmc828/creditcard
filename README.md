@@ -1,9 +1,11 @@
 # Miles Map
 
-A beginner-friendly KrisFlyer miles calculator for three cards, with SGD ↔ PHP conversion:
+A beginner-friendly KrisFlyer miles calculator for five cards, with SGD ↔ PHP conversion:
 
 - DBS Altitude Visa Signature (Singapore, miles)
+- OCBC 90°N Mastercard (Singapore, miles)
 - Citi Cash Back+ Mastercard (Singapore, cash back)
+- OCBC INFINITY Cashback Card (Singapore, cash back)
 - BPI Signature Visa (Philippines, BPI points)
 
 Static site (no build step): `index.html`, `assets/`. Open `index.html` locally or serve it with GitHub Pages.

@@ -34,6 +34,8 @@
     $('heroDbs').textContent = n0(r.dbs.miles) + ' mi';
     $('heroCiti').textContent = sgd(r.citi.cashbackSGD).replace('.00', '') + ' cash';
     $('heroBpi').textContent = n0(r.bpi.milesProrated) + ' mi';
+    $('heroO90').textContent = n0(r.o90.miles) + ' mi';
+    $('heroOinf').textContent = sgd(r.oinf.cashbackSGD).replace('.00', '') + ' cash';
   }
 
   /* ---------- Main render ---------- */
@@ -41,7 +43,7 @@
     var r = MC.compute({ amount: state.amount, currency: state.currency, rate: state.rate, mileValueCents: state.mileValue, bpiKfPer25k: state.bpiKf });
     var monthly = state.period === 'monthly';
     var isPHP = state.currency === 'PHP';
-    var d = r.dbs, c = r.citi, b = r.bpi;
+    var d = r.dbs, c = r.citi, b = r.bpi, o = r.o90, oi = r.oinf;
 
     $('amountSym').textContent = isPHP ? '₱' : 'S$';
     $('equiv').textContent = r.amounts.sgd > 0
@@ -101,8 +103,37 @@
     $('bpiFacts').innerHTML = bh +
       '<p class="rc__note warn"><b>Check eligibility:</b> BPI offers KrisFlyer conversion to cardholders <b>residing in the Philippines</b>. Miles are shown pro-rated; in practice you convert in 25,000-point blocks.</p>';
 
+    /* OCBC 90°N */
+    $('o90Tag').textContent = isPHP ? 'Foreign-currency spend · 2.1 mpd' : 'Local spend · 1.3 mpd';
+    $('o90Miles').textContent = n0(o.miles);
+    var oh = '';
+    oh += fact('Spend counted', sgd(r.amounts.sgd));
+    oh += fact('Earn rule', (isPHP ? '10.5' : '6.5') + ' miles per S$5');
+    oh += fact('Effective rate', nf2.format(o.effectiveMpd) + ' mpd');
+    if (isPHP) oh += fact('Foreign fee (3.25%)', '−' + sgd(o.fxFeeSGD), 'neg');
+    if (monthly) {
+      oh += fact('Miles per year', n0(o.miles * 12), 'pos');
+    } else if (o.readyToTransfer) {
+      oh += fact('Ready to transfer', n0(o.miles) + ' miles', 'pos');
+    } else if (o.miles > 0 || r.amounts.sgd > 0) {
+      oh += fact('Until 1,000-mile minimum', n0(o.milesToMinimum) + ' more miles');
+    }
+    oh += fact('Value after fees', sgd(o.netValueSGD), o.netValueSGD < 0 ? 'neg' : '');
+    $('o90Facts').innerHTML = oh + '<p class="rc__note">1 90°N Mile = 1 KrisFlyer mile. S$25 per conversion, min. 1,000 miles. Miles are awarded per full S$5, so small purchases can earn nothing.</p>';
+
+    /* OCBC INFINITY */
+    $('oinfCash').textContent = sgd(oi.cashbackSGD);
+    var ih = '';
+    ih += fact('Spend counted', sgd(r.amounts.sgd));
+    ih += fact('Cash back rate', '1.6%');
+    if (isPHP) ih += fact('Foreign fee (~3.25%)', '−' + sgd(oi.fxFeeSGD), 'neg');
+    ih += fact('Equivalent in miles', '≈ ' + n0(oi.equivMiles) + ' mi');
+    if (monthly) ih += fact('Cash back per year', sgd(oi.cashbackSGD * 12), 'pos');
+    ih += fact('Value after fees', sgd(oi.netValueSGD), oi.netValueSGD < 0 ? 'neg' : '');
+    $('oinfFacts').innerHTML = ih + '<p class="rc__note">Cash back can\'t be converted to KrisFlyer. "Equivalent" assumes you value a mile at ' + nf1.format(state.mileValue) + '¢.</p>';
+
     /* best-value badge */
-    ['dbs', 'citi', 'bpi'].forEach(function (id) {
+    ['dbs', 'citi', 'bpi', 'o90', 'oinf'].forEach(function (id) {
       $('rc' + id.charAt(0).toUpperCase() + id.slice(1)).classList.toggle('is-best', r.winner === id);
     });
 
@@ -113,15 +144,17 @@
   function renderVerdict(r, monthly, isPHP) {
     var el = $('verdict');
     if (!(r.amounts.sgd > 0)) { el.innerHTML = '<p>Enter an amount to see how many miles each card earns.</p>'; return; }
-    var names = { dbs: 'DBS Altitude', citi: 'Citi Cash Back+', bpi: 'BPI Signature (miles route)' };
-    var nets = { dbs: r.dbs.netValueSGD, citi: r.citi.netValueSGD, bpi: r.bpi.netValueMilesSGD };
+    var names = { dbs: 'DBS Altitude', citi: 'Citi Cash Back+', bpi: 'BPI Signature (miles route)', o90: 'OCBC 90°N', oinf: 'OCBC INFINITY' };
+    var nets = { dbs: r.dbs.netValueSGD, citi: r.citi.netValueSGD, bpi: r.bpi.netValueMilesSGD, o90: r.o90.netValueSGD, oinf: r.oinf.netValueSGD };
     var per = monthly ? ' a month' : '';
     var spendTxt = (isPHP ? php(state.amount) : sgd(state.amount)).replace('.00', '') + per + ' in ' + state.currency;
     var w = r.winner;
     var line = '<p>For <b>' + esc(spendTxt) + '</b>, <b>' + names[w] + '</b> gives the best value after fees: about <b>' + sgd(nets[w]) + '</b>' + (monthly ? ' per month' : '') + '.</p>';
     var bits = [];
     if (w !== 'dbs') bits.push('DBS: ' + n0(r.dbs.miles) + ' miles (' + sgd(nets.dbs) + ')');
+    if (w !== 'o90') bits.push('90°N: ' + n0(r.o90.miles) + ' miles (' + sgd(nets.o90) + ')');
     if (w !== 'citi') bits.push('Citi: ' + sgd(r.citi.cashbackSGD) + ' cash back (' + sgd(nets.citi) + ')');
+    if (w !== 'oinf') bits.push('INFINITY: ' + sgd(r.oinf.cashbackSGD) + ' cash back (' + sgd(nets.oinf) + ')');
     if (w !== 'bpi') bits.push('BPI: ' + n0(r.bpi.milesProrated) + ' miles if converted (' + sgd(nets.bpi) + ')');
     var extra = bits.length ? '<small>Others: ' + bits.join(' · ') + '</small>' : '';
     if (w === 'bpi') extra += '<small>BPI\'s miles route needs a Philippine residence address, so confirm you\'re eligible first.</small>';
@@ -131,7 +164,9 @@
   function renderBars(r) {
     var rows = [
       { id: 'dbs', label: 'DBS Altitude', v: r.dbs.netValueSGD },
+      { id: 'o90', label: 'OCBC 90°N', v: r.o90.netValueSGD },
       { id: 'citi', label: 'Citi Cash Back+', v: r.citi.netValueSGD },
+      { id: 'oinf', label: 'OCBC INFINITY', v: r.oinf.netValueSGD },
       { id: 'bpi', label: 'BPI → KrisFlyer', v: r.bpi.netValueMilesSGD },
       { id: 'bpi', label: 'BPI → credits', v: r.bpi.netValueCashSGD }
     ];

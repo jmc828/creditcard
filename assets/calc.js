@@ -42,6 +42,22 @@
       kfMilesOptions: { high: 5000, low: 3500 }, // BPI pages disagree: 1,000 + 4,000 bonus vs 1,000 + 2,500 bonus
       shoppingBlockPts: 20000, // 20,000 pts = PHP 1,000 shopping credits (the "cashback" route)
       shoppingBlockPhp: 1000
+    },
+
+    ocbc90: {
+      name: 'OCBC 90°N Mastercard',
+      milesPer5Local: 6.5,    // 90°N Miles per S$5 local spend (1.3 mpd)
+      milesPer5Fcy: 10.5,     // 90°N Miles per S$5 foreign-currency spend (2.1 mpd)
+      milesPerMile: 1,        // 1 90°N Mile = 1 KrisFlyer mile
+      minTransferMiles: 1000,
+      transferFeeSGD: 25,     // per conversion request
+      fxFee: 0.0325
+    },
+
+    ocbcInf: {
+      name: 'OCBC INFINITY Cashback Card',
+      cashback: 0.016,        // 1.6%, no minimum, no cap
+      fxFee: 0.0325
     }
   };
 
@@ -87,6 +103,41 @@
 
   function citi(sgd, isForeign, mileValueCents) {
     var r = RULES.citi;
+    var cashbackSGD = Math.floor(sgd * r.cashback * 100 + 1e-9) / 100;
+    var fxFeeSGD = isForeign ? sgd * r.fxFee : 0;
+    return {
+      cashbackSGD: cashbackSGD,
+      equivMiles: mileValueCents > 0 ? cashbackSGD * 100 / mileValueCents : 0,
+      effectiveMpd: sgd > 0 && mileValueCents > 0 ? (cashbackSGD * 100 / mileValueCents) / sgd : 0,
+      fxFeeSGD: fxFeeSGD,
+      netValueSGD: cashbackSGD - fxFeeSGD
+    };
+  }
+
+  function ocbc90(sgd, isForeign, mileValueCents) {
+    var r = RULES.ocbc90;
+    var per5 = isForeign ? r.milesPer5Fcy : r.milesPer5Local;
+    // OCBC rounds the charged amount down to the whole dollar, then awards per full S$5 block.
+    var blocks = floorEps(Math.floor(sgd + 1e-9) / 5);
+    var miles = floorEps(blocks * per5) * r.milesPerMile;
+    var fxFeeSGD = isForeign ? sgd * r.fxFee : 0;
+    var valueSGD = miles * mileValueCents / 100;
+    var transferFeeAmortised = miles * (r.transferFeeSGD / 10000); // spread over a 10,000-mile transfer
+    return {
+      mpdRule: per5 / 5,
+      miles: miles,
+      effectiveMpd: sgd > 0 ? miles / sgd : 0,
+      fxFeeSGD: fxFeeSGD,
+      readyToTransfer: miles >= r.minTransferMiles,
+      milesToMinimum: Math.max(0, r.minTransferMiles - miles),
+      valueSGD: valueSGD,
+      transferFeeAmortisedSGD: transferFeeAmortised,
+      netValueSGD: valueSGD - fxFeeSGD - transferFeeAmortised
+    };
+  }
+
+  function ocbcInf(sgd, isForeign, mileValueCents) {
+    var r = RULES.ocbcInf;
     var cashbackSGD = Math.floor(sgd * r.cashback * 100 + 1e-9) / 100;
     var fxFeeSGD = isForeign ? sgd * r.fxFee : 0;
     return {
@@ -145,16 +196,21 @@
     var c = citi(amt.sgd, isForeignForSG, mileValueCents);
     var b = bpi(amt.php, amt.sgd, rate, isForeignForPH, mileValueCents, kfPer25k);
 
+    var o = ocbc90(amt.sgd, isForeignForSG, mileValueCents);
+    var oi = ocbcInf(amt.sgd, isForeignForSG, mileValueCents);
+
     var contenders = [
       { id: 'dbs', net: d.netValueSGD },
       { id: 'citi', net: c.netValueSGD },
+      { id: 'o90', net: o.netValueSGD },
+      { id: 'oinf', net: oi.netValueSGD },
       { id: 'bpi', net: b.netValueMilesSGD }
     ].sort(function (x, y) { return y.net - x.net; });
 
     return {
       input: { amount: clean(input.amount), currency: currency, rate: rate, mileValueCents: mileValueCents, bpiKfPer25k: kfPer25k },
       amounts: amt,
-      dbs: d, citi: c, bpi: b,
+      dbs: d, citi: c, bpi: b, o90: o, oinf: oi,
       ranking: contenders,
       winner: amt.sgd > 0 ? contenders[0].id : null
     };

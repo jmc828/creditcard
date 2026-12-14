@@ -103,9 +103,45 @@ t('zero / bad input never produces NaN', () => {
   }
 });
 
-t('S$1,000 in SGD: DBS beats Citi beats BPI-abroad on net value', () => {
+t('OCBC 90°N local S$1,000 = 200 blocks x 6.5 = 1,300 miles (1.3 mpd), no FX fee', () => {
   const r = compute({ ...base, amount: 1000, currency: 'SGD' });
-  assert.deepStrictEqual(r.ranking.map(x => x.id), ['dbs', 'citi', 'bpi']);
+  assert.strictEqual(r.o90.miles, 1300);
+  near(r.o90.effectiveMpd, 1.3);
+  assert.strictEqual(r.o90.fxFeeSGD, 0);
+});
+
+t('OCBC 90°N overseas S$1,000 (PHP 50,000) = 200 blocks x 10.5 = 2,100 miles, 3.25% fee', () => {
+  const r = compute({ ...base, amount: 50000, currency: 'PHP' });
+  assert.strictEqual(r.o90.miles, 2100);
+  near(r.o90.fxFeeSGD, 32.5);
+});
+
+t('OCBC 90°N rounds down to whole dollar then S$5 blocks: S$4.99 = 0, S$9.99 = 1 block = 6 miles', () => {
+  assert.strictEqual(compute({ ...base, amount: 4.99, currency: 'SGD' }).o90.miles, 0);
+  assert.strictEqual(compute({ ...base, amount: 9.99, currency: 'SGD' }).o90.miles, 6);
+});
+
+t('OCBC 90°N minimum transfer of 1,000 miles', () => {
+  assert.strictEqual(compute({ ...base, amount: 700, currency: 'SGD' }).o90.readyToTransfer, false); // 910 miles
+  near(compute({ ...base, amount: 700, currency: 'SGD' }).o90.milesToMinimum, 90);
+  assert.strictEqual(compute({ ...base, amount: 800, currency: 'SGD' }).o90.readyToTransfer, true);  // 1,040 miles
+});
+
+t('OCBC Infinity 1.6%: S$1,000 = S$16; overseas adds 3.25% fee', () => {
+  const l = compute({ ...base, amount: 1000, currency: 'SGD' });
+  near(l.oinf.cashbackSGD, 16);
+  assert.strictEqual(l.oinf.fxFeeSGD, 0);
+  const f = compute({ ...base, amount: 50000, currency: 'PHP' });
+  near(f.oinf.fxFeeSGD, 32.5);
+  near(f.oinf.netValueSGD, 16 - 32.5);
+});
+
+t('S$1,000 in SGD: 90°N and DBS lead, BPI-abroad is last', () => {
+  const r = compute({ ...base, amount: 1000, currency: 'SGD' });
+  const ids = r.ranking.map(x => x.id);
+  assert.deepStrictEqual(ids.slice(0, 2), ['o90', 'dbs']);
+  assert.strictEqual(ids[4], 'bpi');
+  assert.strictEqual(r.winner, 'o90');
 });
 
 console.log(`\n${n} tests passed`);

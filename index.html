@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Miles Map · KrisFlyer miles calculator for DBS, Citi &amp; BPI cards</title>
-  <meta name="description" content="A beginner-friendly KrisFlyer miles calculator for the DBS Altitude Visa Signature, Citi Cash Back+ Mastercard and BPI Signature Visa, with SGD ↔ PHP conversion.">
+  <title>Miles Map · KrisFlyer miles calculator for DBS, Citi, OCBC &amp; BPI cards</title>
+  <meta name="description" content="A beginner-friendly KrisFlyer miles calculator for the DBS Altitude, Citi Cash Back+, OCBC 90°N, OCBC INFINITY and BPI Signature cards, with SGD ↔ PHP conversion.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
       <div class="hero__copy">
         <div class="kf-lockup"><span aria-hidden="true">✈</span><span>KrisFlyer<small>Singapore Airlines rewards</small></span></div><br><p class="eyebrow">For KrisFlyer beginners</p>
         <h1>Turn everyday spending into <em>KrisFlyer miles</em>.</h1>
-        <p class="lede">Type in what you spend and see, card by card, how many miles you'd actually earn. Two Singapore cards, one Philippine card, and an SGD ↔ PHP converter built in.</p>
+        <p class="lede">Type in what you spend and see, card by card, how many miles you'd actually earn. Four Singapore cards, one Philippine card, and an SGD ↔ PHP converter built in.</p>
         <div class="hero__cta">
           <a class="btn btn--primary" href="#calculator">Open the calculator</a>
           <a class="btn btn--ghost" href="#learn">New to miles? Start here</a>
@@ -50,11 +50,13 @@
           <p class="pass__label">Spend S$1,000 in Singapore</p>
           <ul class="pass__list">
             <li><span class="dot dot--dbs"></span><span>DBS Altitude</span><strong id="heroDbs">–</strong></li>
+            <li><span class="dot dot--o90"></span><span>OCBC 90°N</span><strong id="heroO90">–</strong></li>
             <li><span class="dot dot--citi"></span><span>Citi Cash Back+</span><strong id="heroCiti">–</strong></li>
+            <li><span class="dot dot--oinf"></span><span>OCBC INFINITY</span><strong id="heroOinf">–</strong></li>
             <li><span class="dot dot--bpi"></span><span>BPI Signature<small> (if converted)</small></span><strong id="heroBpi">–</strong></li>
           </ul>
         </div>
-        <div class="pass__foot">KrisFlyer miles earned · Citi shown as equivalent value of its cash back</div>
+        <div class="pass__foot">KrisFlyer miles earned · cash-back cards (Citi, OCBC INFINITY) show cash</div>
       </aside>
     </div>
   </section>
@@ -87,7 +89,7 @@
       </div>
 
       <div class="callout">
-        <b>The one idea to remember:</b> the card that wins is not always the one with the biggest mpd. Foreign-currency fees (3.25% on DBS and Citi, 1.85% on BPI) can wipe out a bonus rate, which is why this calculator shows <i>net value after fees</i>, too.
+        <b>The one idea to remember:</b> the card that wins is not always the one with the biggest mpd. Foreign-currency fees (3.25% on the Singapore cards, 1.85% on BPI) can wipe out a bonus rate, which is why this calculator shows <i>net value after fees</i>, too.
       </div>
     </div>
   </section>
@@ -170,6 +172,16 @@
               <dl class="rc__facts" id="dbsFacts"></dl>
             </article>
 
+            <!-- OCBC 90N -->
+            <article class="rc rc--o90" id="rcO90">
+              <header class="rc__head">
+                <span class="dot dot--o90"></span>
+                <div><h3>OCBC 90°N Mastercard</h3><p class="rc__tag" id="o90Tag"></p></div>
+              </header>
+              <p class="rc__big"><span id="o90Miles">0</span><small>KrisFlyer miles</small></p>
+              <dl class="rc__facts" id="o90Facts"></dl>
+            </article>
+
             <!-- CITI -->
             <article class="rc rc--citi" id="rcCiti">
               <header class="rc__head">
@@ -178,6 +190,16 @@
               </header>
               <p class="rc__big"><span id="citiCash">S$0</span><small>cash back</small></p>
               <dl class="rc__facts" id="citiFacts"></dl>
+            </article>
+
+            <!-- OCBC INFINITY -->
+            <article class="rc rc--oinf" id="rcOinf">
+              <header class="rc__head">
+                <span class="dot dot--oinf"></span>
+                <div><h3>OCBC INFINITY Cashback</h3><p class="rc__tag">Earns cash, not miles</p></div>
+              </header>
+              <p class="rc__big"><span id="oinfCash">S$0</span><small>cash back</small></p>
+              <dl class="rc__facts" id="oinfFacts"></dl>
             </article>
 
             <!-- BPI -->
@@ -194,7 +216,7 @@
           <div class="panel bars">
             <h3 class="panel__title">Net value after fees <span class="h2__sub" id="barsSub"></span></h3>
             <div id="bars"></div>
-            <p class="hint">Value = miles × your mile value (or the cash back itself), minus foreign-currency fees and, for DBS, the transfer fee spread over a 10,000-mile transfer.</p>
+            <p class="hint">Value = miles × your mile value (or the cash back itself), minus foreign-currency fees and, for DBS and OCBC 90°N, the transfer fee spread over a 10,000-mile transfer.</p>
           </div>
         </div>
       </div>
@@ -204,7 +226,7 @@
   <!-- CARDS -->
   <section id="cards" class="section">
     <div class="wrap">
-      <h2>Your three cards <span class="h2__sub">the rules behind the numbers</span></h2>
+      <h2>Your five cards <span class="h2__sub">the rules behind the numbers</span></h2>
       <div class="deck">
 
         <article class="deck__card deck__card--dbs">
@@ -229,6 +251,29 @@
             <li>It <b>cannot be turned into miles</b>. The calculator shows an "equivalent" using the mile value you set.</li>
             <li>Same 1.6% rate overseas, but third-party sites list a 3.25% foreign fee (Citi's own page doesn't say).</li>
             <li class="warn">A separate list of merchant categories earns no cash back. Check Citi's exclusions list.</li>
+          </ul>
+        </article>
+
+        <article class="deck__card deck__card--o90">
+          <h3><span class="dot dot--o90"></span> OCBC 90°N Mastercard</h3>
+          <p class="deck__kind">Singapore · earns 90°N Miles</p>
+          <ul>
+            <li><b>1.3 mpd</b> on SGD spend, <b>2.1 mpd</b> on foreign-currency spend (OCBC defines overseas as transactions posted in a foreign currency, so PHP counts).</li>
+            <li>Miles are awarded per full <b>S$5</b>: 6.5 miles locally, 10.5 overseas. The charge is rounded down to the whole dollar first, so a small purchase can earn nothing.</li>
+            <li><b>1 90°N Mile = 1 KrisFlyer mile.</b> S$25 per conversion request, minimum 1,000 miles. Miles never expire and have no monthly cap.</li>
+            <li>3.25% foreign currency fee.</li>
+            <li>The Mastercard and Visa versions of the card pool their miles. Bonus rates on bookings (for example via Agoda) aren't modelled here.</li>
+          </ul>
+        </article>
+
+        <article class="deck__card deck__card--oinf">
+          <h3><span class="dot dot--oinf"></span> OCBC INFINITY Cashback</h3>
+          <p class="deck__kind">Singapore · earns cash back</p>
+          <ul>
+            <li><b>1.6% cash back</b> on local and overseas spend, no minimum and no cap.</li>
+            <li>Like Citi, it <b>can't be turned into miles</b>. The calculator shows an "equivalent" using your mile value.</li>
+            <li>3.25% foreign currency fee (per MiLeLion; OCBC's own page doesn't list it).</li>
+            <li class="warn">Standard OCBC exclusions apply: for example charitable donations, education, government payments, prepaid top-ups such as GrabPay or YouTrip, and hospitals.</li>
           </ul>
         </article>
 
@@ -266,7 +311,7 @@
           </div>
         </div>
         <p class="hint" id="cvNote"></p>
-        <p class="hint">This uses the market (mid) rate. Your card's actual rate comes from Visa/Mastercard on the day the charge is processed, <i>plus</i> the card's foreign fee (3.25% DBS · 3.25% Citi · 1.85% BPI), so expect to pay a bit more.</p>
+        <p class="hint">This uses the market (mid) rate. Your card's actual rate comes from Visa/Mastercard on the day the charge is processed, <i>plus</i> the card's foreign fee (3.25% on the Singapore cards · 1.85% BPI), so expect to pay a bit more.</p>
       </div>
     </div>
   </section>
@@ -278,7 +323,7 @@
 
       <details class="faq">
         <summary>Which card should I use where?</summary>
-        <p>A rough guide using the numbers on this page: <b>in Singapore</b>, DBS Altitude (1.3 mpd) usually edges out Citi (1.6% cash) if you value a mile at about 2¢, while Citi wins if you value miles lower or want no transfer hassle. <b>Overseas in a foreign currency</b>, DBS's 2.2 mpd helps, but the 3.25% fee can cancel most of it, so try the calculator with your own mile value. <b>In the Philippines in pesos</b>, BPI has no foreign fee and earns about 1 mile per ₱50 (if the miles route is open to you).</p>
+        <p>A rough guide using the numbers on this page: <b>in Singapore</b>, DBS Altitude and OCBC 90°N both earn 1.3 mpd and come out close. 90°N is slightly ahead because its transfer fee is S$25 against DBS's S$27.25. Citi and OCBC INFINITY (both 1.6% cash) win if you value a mile below about 1.5¢ or want no transfer hassle. <b>Overseas in a foreign currency</b>, 2.2 mpd (DBS) and 2.1 mpd (90°N) look great, but the 3.25% fee can cancel most of it, so try the calculator with your own mile value. <b>In the Philippines in pesos</b>, BPI has no foreign fee and earns about 1 mile per ₱50 (if the miles route is open to you).</p>
       </details>
 
       <details class="faq">
@@ -302,6 +347,12 @@
         <li><a href="https://www.dbs.com.sg/personal/support/card-rewards-convert-dbs-points-to-frequent-flyer.html" target="_blank" rel="noopener">DBS — Convert DBS Points to miles</a></li>
         <li><a href="https://mainlymiles.com/2026/01/26/dbs-altitude-review-2026/" target="_blank" rel="noopener">MainlyMiles — DBS Altitude review (updated Nov 2026)</a></li>
         <li><a href="https://www.citibank.com.sg/credit-cards/cashback/cashback-plus-card/" target="_blank" rel="noopener">Citi — Cash Back+ Card</a></li>
+        <li><a href="https://www.ocbc.com/personal-banking/cards/90-degrees-travel-credit-card" target="_blank" rel="noopener">OCBC — 90°N Card</a></li>
+        <li><a href="https://www.ocbc.com/iwov-resources/sg/ocbc/personal/pdf/cards/tncs-governing-ocbc-90n-card-programme-wef-17mar23.pdf" target="_blank" rel="noopener">OCBC — 90°N programme terms (earn blocks and rounding)</a></li>
+        <li><a href="https://www.ocbc.com/iwov-resources/sg/ocbc/personal/pdf/cards/ocbc-90degree-n-card-faqs.pdf" target="_blank" rel="noopener">OCBC — 90°N FAQs (1:1 KrisFlyer, S$25 fee)</a></li>
+        <li><a href="https://mainlymiles.com/2026/08/31/ocbc-90n-card-review-2026/" target="_blank" rel="noopener">MainlyMiles — OCBC 90°N review (Aug 2026)</a></li>
+        <li><a href="https://www.ocbc.com/personal-banking/cards/infinity-unlimited-cashback-card" target="_blank" rel="noopener">OCBC — INFINITY Cashback Card</a></li>
+        <li><a href="https://milelion.com/?p=148232" target="_blank" rel="noopener">MiLeLion — INFINITY Cashback review (exclusions, 3.25% fee)</a></li>
         <li><a href="https://www.bpi.com.ph/rewards/earn/purchase-with-your-bpi-credit-card" target="_blank" rel="noopener">BPI — Earning BPI points</a></li>
         <li><a href="https://www.bpi.com.ph/rewards/redeem/krisflyer" target="_blank" rel="noopener">BPI — Convert points to KrisFlyer</a></li>
         <li><a href="https://www.bpi.com.ph/personal/rewards-and-promotions/credit-cards-shopping-credits" target="_blank" rel="noopener">BPI — Shopping credits</a></li>
@@ -317,7 +368,7 @@
   </div>
 </footer>
 
-<script src="assets/calc.js?v=1"></script>
-<script src="assets/app.js?v=1"></script>
+<script src="assets/calc.js?v=2"></script>
+<script src="assets/app.js?v=2"></script>
 </body>
 </html>
