@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Salary comparison · L3 vs L4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=4">
+  <style>
+    .sal { padding: 2rem 0 3rem; }
+    .sal__grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin-bottom: 1rem; }
+    .sal table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92rem; }
+    .sal th, .sal td { padding: .55rem .25rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .sal th:first-child, .sal td:first-child { text-align: left; }
+    .sal thead th { color: var(--ink-soft); font-size: .8rem; }
+    .sal tr.total td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
+    .sal .scroll { overflow-x: auto; }
+    .sal__note { color: var(--ink-soft); font-size: .85rem; }
+    @media (max-width: 420px) { .sal table { font-size: .8rem; } .sal .panel { padding: 1rem .8rem; } }
+  </style>
+</head>
+<body>
+<main class="wrap wrap--narrow sal">
+  <h1>Salary comparison</h1>
+  <p class="sal__note">L3 (current) vs L4. Gross figures, before tax.</p>
+  <div class="sal__grid" id="levels"></div>
+  <section class="panel">
+    <h2>Difference <span class="h2__sub">L4 minus L3</span></h2>
+    <div class="scroll" id="diff"></div>
+  </section>
+  <p class="sal__note" id="rates"></p>
+  <p class="sal__note">Equity is counted as a yearly amount. Monthly is annual pay ÷ 12; equity and bonus are not split into months.</p>
+</main>
+
+<script>
+(function () {
+  // Base amounts: annual and bonus in SGD, equity in USD.
+  var LEVELS = [
+    { name: 'L3 (current)', annual: 88000, equityUsd: 15000, bonus: 4400 },
+    { name: 'L4', annual: 104000, equityUsd: 22000, bonus: 10400 }
+  ];
+  var fx = { sgd: 1.30, php: 64.17, note: 'Reference rates of 16 Dec 2026' };   // per 1 USD
+
+  function rows(l) {
+    var equity = l.equityUsd * fx.sgd;
+    return [
+      ['Annual', l.annual],
+      ['Equity', equity],
+      ['Bonus', l.bonus],
+      ['Total yearly', l.annual + equity + l.bonus],
+      ['Monthly (annual only)', l.annual / 12]
+    ];
+  }
+  function money(sgd, cur) {
+    var v = cur === 'SGD' ? sgd : cur === 'USD' ? sgd / fx.sgd : sgd / fx.sgd * fx.php;
+    var n = Math.round(Math.abs(v)).toLocaleString('en-US');
+    return (v < 0 ? '−' : '') + n;
+  }
+  function table(list, sign) {
+    var body = list.map(function (r) {
+      return '<tr' + (r[0] === 'Total yearly' ? ' class="total"' : '') + '><td>' + r[0].replace(' (annual only)', '') + '</td>' +
+        ['SGD', 'USD', 'PHP'].map(function (c) { return '<td>' + (sign && r[1] > 0 ? '+' : '') + money(r[1], c) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    return '<table><thead><tr><th></th><th>SGD</th><th>USD</th><th>PHP</th></tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  function render() {
+    var a = rows(LEVELS[0]), b = rows(LEVELS[1]);
+    document.getElementById('levels').innerHTML = LEVELS.map(function (l) {
+      return '<section class="panel"><h2>' + l.name + '</h2><div class="scroll">' + table(rows(l)) + '</div></section>';
+    }).join('');
+    var d = a.map(function (r, i) { return [r[0], b[i][1] - r[1]]; });
+    var pct = ((b[3][1] / a[3][1] - 1) * 100).toFixed(1);
+    document.getElementById('diff').innerHTML = table(d, true) + '<p><b>+' + pct + '%</b> total yearly.</p>';
+    document.getElementById('rates').textContent = fx.note + ': 1 USD = ' + fx.sgd.toFixed(4) + ' SGD = ' + fx.php.toFixed(2) + ' PHP.';
+  }
+  render();
+  fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=SGD,PHP')
+    .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function (j) {
+      if (!j.rates || !j.rates.SGD || !j.rates.PHP) return;
+      fx = { sgd: j.rates.SGD, php: j.rates.PHP, note: 'Live ECB rates of ' + j.date };
+      render();
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
